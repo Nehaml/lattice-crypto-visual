@@ -154,5 +154,5 @@ print(f"Good basis decodes {acc0:.0%} of noisy messages; bad basis decodes {fram
 
 fig.show()  # displays inline in Colab / Jupyter
 os.makedirs("docs", exist_ok=True)
-fig.write_html("docs/lattice_good_vs_bad_basis.html", include_plotlyjs=True)  # self-contained: works offline, in previews and on GitHub Pages
+fig.write_html("docs/lattice_good_vs_bad_basis.html", include_plotlyjs="cdn")  # self-contained: works offline, in previews and on GitHub Pages
 print("Saved docs/lattice_good_vs_bad_basis.html")

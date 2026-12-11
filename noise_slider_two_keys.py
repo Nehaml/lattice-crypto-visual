@@ -123,6 +123,6 @@ for s in noise_levels:
     print(f"sigma={s}: secret {ag:.0%}  public {ab:.0%}")
 
 os.makedirs("docs", exist_ok=True)
-fig.write_html("docs/noise_slider_two_keys.html", include_plotlyjs=True)
+fig.write_html("docs/noise_slider_two_keys.html", include_plotlyjs="cdn")
 print("Saved docs/noise_slider_two_keys.html")
 fig.show()
