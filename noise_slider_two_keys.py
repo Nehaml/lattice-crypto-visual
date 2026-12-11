@@ -38,7 +38,8 @@ N = 60
 true_coords = rng.integers(-1, 2, size=(3, N))
 true_pts = B_good @ true_coords
 unit_noise = rng.normal(0, 1, size=(3, N))
-noise_levels = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
+noise_levels = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0]
+STEP_MS = 1100   # how long each noise level stays on screen when you press Play
 
 
 def babai_round(B, y):
@@ -52,6 +53,8 @@ def tethers(src, dst, mask):
         xs += [src[0, i], dst[0, i], None]
         ys += [src[1, i], dst[1, i], None]
         zs += [src[2, i], dst[2, i], None]
+    if not xs:                     # keep the trace (and its legend entry) even when empty
+        xs, ys, zs = [None], [None], [None]
     return xs, ys, zs
 
 
@@ -91,7 +94,7 @@ fig = make_subplots(rows=1, cols=2, specs=[[{"type": "scene"}, {"type": "scene"}
                     subplot_titles=("Secret key (short, square basis)",
                                     "Public key (long, skewed basis), same lattice"),
                     horizontal_spacing=0.02)
-start = 2
+start = 0
 traces, a_g, a_b = build(noise_levels[start])
 for k, tr in enumerate(traces):
     fig.add_trace(tr, row=1, col=1 if k < 4 else 2)
@@ -111,8 +114,15 @@ fig.update_layout(
     margin=dict(l=0, r=0, t=70, b=0),
     legend=dict(orientation="h", x=0.5, xanchor="center", y=0.12),
     scene=scene, scene2=scene,
-    sliders=[dict(active=start, x=0.15, y=0.06, len=0.7,
-                  currentvalue=dict(prefix="Noise level σ: "),
+    updatemenus=[dict(type="buttons", showactive=False, x=0.02, y=0.06, xanchor="left", yanchor="top",
+                      buttons=[dict(label="▶ Play", method="animate",
+                                    args=[None, dict(frame=dict(duration=STEP_MS, redraw=True),
+                                                     transition=dict(duration=0), fromcurrent=True)]),
+                               dict(label="⏸ Pause", method="animate",
+                                    args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate")])])],
+    sliders=[dict(active=start, x=0.2, y=0.06, len=0.75, pad=dict(t=30),
+                  transition=dict(duration=0),
+                  currentvalue=dict(prefix="Noise level σ = ", xanchor="right", font=dict(size=14)),
                   steps=[dict(method="animate", label=str(s),
                               args=[[f"s{s}"], dict(mode="immediate", frame=dict(duration=0, redraw=True))])
                          for s in noise_levels])],
