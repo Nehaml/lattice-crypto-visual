@@ -38,24 +38,10 @@ The gap between the two columns is the trapdoor.
 
 ![Key scramble: public basis](images/key_scramble.png)
 
-## Run it
-
-```bash
-pip install -r requirements.txt
-python noise_slider_two_keys.py
-python lattice_good_vs_bad_basis.py
-```
-
-Each script opens the interactive figure and saves a self-contained HTML file in `docs/`. The HTML works offline and needs nothing installed. It also runs in Google Colab: paste a script into a cell and run it.
 
 ## Limits (honest notes)
 
 - This is **3D**, so the public key is easy to break here: the LLL algorithm recovers a good basis in a fraction of a second. Real schemes use hundreds of dimensions, where no known algorithm (classical or quantum) does this efficiently.
 - GGH itself has known weaknesses. Modern schemes such as ML-KEM use structured lattices and the Learning With Errors problem, but they rely on the same "good basis vs bad basis / noise" intuition.
 
-## Next
 
-- [ ] Implement LLL from scratch and show it recovering the secret basis in 3D (and failing as the dimension grows)
-
----
-MIT License · Built by Neha Mishra
