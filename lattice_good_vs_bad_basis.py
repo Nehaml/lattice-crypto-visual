@@ -47,7 +47,7 @@ B_bad = B_good @ U_final
 g = np.arange(-6, 7)
 coords = np.array(np.meshgrid(g, g, g)).reshape(3, -1)
 pts = B_good @ coords
-LIM = 45
+LIM = 40
 inside = np.all(np.abs(pts) <= LIM, axis=0)
 lattice = pts[:, inside]
 
@@ -79,32 +79,46 @@ def parallelepiped(B):
     return xs, ys, zs
 
 
+def cell_mesh(B):
+    """Translucent faces of the fundamental cell, so its shape is easy to see."""
+    pts = np.array([B @ np.array([a, b, c]) for a in (0, 1) for b in (0, 1) for c in (0, 1)])
+    # corner index = 4a + 2b + c; two triangles per face
+    faces = [(0, 1, 3), (0, 3, 2), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4),
+             (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 3, 7), (1, 7, 5)]
+    i, j, k = zip(*faces)
+    return go.Mesh3d(x=pts[:, 0], y=pts[:, 1], z=pts[:, 2], i=i, j=j, k=k,
+                     color="#ffd166", opacity=0.18, name="cell", showlegend=False, hoverinfo="skip")
+
+
 def frame_traces(B_draw, B_decode):
     decoded = decode(B_decode, received)
     ok = np.all(np.isclose(decoded, true_pts), axis=0)
     cx, cy, cz = parallelepiped(B_draw)
     traces = [
         go.Scatter3d(x=lattice[0], y=lattice[1], z=lattice[2], mode="markers",
-                     marker=dict(size=2.5, color="#7fdcff", opacity=0.35), name="Lattice points (never move)"),
-        go.Scatter3d(x=cx, y=cy, z=cz, mode="lines", line=dict(color="#ffd166", width=4),
+                     marker=dict(size=2, color="#7fdcff", opacity=0.22), name="Lattice points (never move)"),
+        cell_mesh(B_draw),
+        go.Scatter3d(x=cx, y=cy, z=cz, mode="lines", line=dict(color="#ffd166", width=7),
                      name="Fundamental cell of the basis"),
     ]
     for k, col in enumerate(["#ff6b6b", "#06d6a0", "#a78bfa"]):
         v = B_draw[:, k]
         traces.append(go.Scatter3d(x=[0, v[0]], y=[0, v[1]], z=[0, v[2]], mode="lines",
-                                   line=dict(color=col, width=12), name=f"basis vector b{k+1}"))
+                                   line=dict(color=col, width=16), name=f"basis vector b{k+1}"))
+        traces.append(go.Scatter3d(x=[v[0]], y=[v[1]], z=[v[2]], mode="markers",
+                                   marker=dict(size=7, color=col), showlegend=False, hoverinfo="skip"))
     traces += [
         go.Scatter3d(x=received[0, ok], y=received[1, ok], z=received[2, ok], mode="markers",
-                     marker=dict(size=3.5, color="#2ecc71", symbol="diamond"), name="decoded correctly"),
+                     marker=dict(size=2.5, color="#2ecc71", symbol="diamond", opacity=0.8), name="decoded correctly"),
         go.Scatter3d(x=received[0, ~ok], y=received[1, ~ok], z=received[2, ~ok], mode="markers",
-                     marker=dict(size=4.5, color="#ff3b3b", symbol="x"), name="decoded WRONG"),
+                     marker=dict(size=3, color="#ff3b3b", symbol="x", opacity=0.8), name="decoded WRONG"),
     ]
     return traces, ok.mean()
 
 
 # --- 5. Frames: tween the basis between integer steps ---------------------
 frames, labels = [], []
-TWEEN = 6
+TWEEN = 10
 for s in range(len(Us) - 1):
     for t in np.linspace(0, 1, TWEEN, endpoint=False):
         U_draw = (1 - t) * Us[s] + t * Us[s + 1]
@@ -126,20 +140,20 @@ fig.update_layout(
     title=f"Secret (good) basis  ·  messages decoded correctly: {acc0:.0%}",
     template="plotly_dark",
     height=720,
-    legend=dict(x=0.01, y=0.98, bgcolor="rgba(0,0,0,0.4)"),
+    legend=dict(x=0.99, xanchor="right", y=0.9, bgcolor="rgba(0,0,0,0.5)"),
     margin=dict(l=0, r=0, t=80, b=0),
     scene=dict(
         xaxis=dict(range=[-LIM, LIM], title="x", backgroundcolor="rgb(12,12,22)"),
         yaxis=dict(range=[-LIM, LIM], title="y", backgroundcolor="rgb(12,12,22)"),
         zaxis=dict(range=[-LIM, LIM], title="z", backgroundcolor="rgb(12,12,22)"),
         aspectmode="cube",
-        camera=dict(eye=dict(x=1.3, y=1.3, z=0.9)),
+        camera=dict(eye=dict(x=0.95, y=0.95, z=0.6)),
     ),
     annotations=[dict(text="Same lattice, two descriptions. Only the secret (good) basis decodes noisy messages reliably.",
                       x=0.5, y=1.0, xref="paper", yref="paper", showarrow=False, font=dict(size=13, color="#bbbbbb"))],
     updatemenus=[dict(type="buttons", showactive=False, x=0.02, y=0.08, buttons=[
         dict(label="▶ Scramble key", method="animate",
-             args=[None, dict(frame=dict(duration=80, redraw=True), fromcurrent=True)]),
+             args=[None, dict(frame=dict(duration=120, redraw=True), transition=dict(duration=0), fromcurrent=True)]),
         dict(label="⏸ Pause", method="animate",
              args=[[None], dict(frame=dict(duration=0, redraw=False), mode="immediate")]),
     ])],
